@@ -1,0 +1,58 @@
+# HUGO DB Makefile
+# Linux/macOS:        make test
+# Windows MinGW:      mingw32-make test
+#
+# Targets:
+#   test1   — Phase 1 (foundation: page manager + CRC)
+#   test2   — Phase 2 (B-tree property-based, ~16k ops)
+#   stress2 — Phase 2 stress (1 triệu ops)
+#   test    — chạy tất cả
+
+CC      = gcc
+CFLAGS  = -Wall -Wextra -O2 -std=c11
+
+ifeq ($(OS),Windows_NT)
+    IO_SRC = src/core/hugo_io_win.c
+    EXE    = .exe
+    RM     = del /Q
+else
+    IO_SRC = src/core/hugo_io_posix.c
+    EXE    =
+    RM     = rm -f
+    CFLAGS += -D_POSIX_C_SOURCE=200809L
+endif
+
+CORE_SRC  = src/core/checksum.c $(IO_SRC) src/core/page.c
+BTREE_SRC = src/core/btree.c
+DBTREE_SRC = src/core/dbtree.c
+
+test_phase1$(EXE): tests/test_phase1.c $(CORE_SRC)
+	$(CC) $(CFLAGS) $^ -o $@
+
+test_phase2$(EXE): tests/test_phase2.c $(BTREE_SRC)
+	$(CC) $(CFLAGS) $^ -o $@
+
+test_phase2_stress$(EXE): tests/test_phase2_stress.c $(BTREE_SRC)
+	$(CC) $(CFLAGS) $^ -o $@
+
+test_phase2b$(EXE): tests/test_phase2b.c $(CORE_SRC) $(BTREE_SRC) $(DBTREE_SRC)
+	$(CC) $(CFLAGS) $^ -o $@
+
+test1: test_phase1$(EXE)
+	./test_phase1$(EXE)
+
+test2: test_phase2$(EXE)
+	./test_phase2$(EXE)
+
+stress2: test_phase2_stress$(EXE)
+	./test_phase2_stress$(EXE) 1000000 7
+
+test2b: test_phase2b$(EXE)
+	./test_phase2b$(EXE)
+
+test: test1 test2 stress2 test2b
+
+clean:
+	$(RM) test_phase1$(EXE) test_phase2$(EXE) test_phase2_stress$(EXE) test_phase2b$(EXE) *.o *.hugo
+
+.PHONY: test test1 test2 stress2 test2b clean

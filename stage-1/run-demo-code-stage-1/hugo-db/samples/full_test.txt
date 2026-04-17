@@ -1,0 +1,357 @@
+-- ============================================================
+-- HUGO DB — Comprehensive Test Suite
+-- ============================================================
+-- File: samples/full_test.txt
+-- Data: samples/megadata.jsonl (5000 docs, 16 fields)
+--
+-- Usage:
+--   ./hugo_disk.exe mydb.hugo --import samples/megadata.jsonl employees
+--   ./hugo_disk.exe mydb.hugo --run samples/full_test.txt
+--
+-- Or via Web UI:
+--   1. Import tab → collection "employees" → drop megadata.jsonl
+--   2. Batch tab → paste this file → Run Batch
+-- ============================================================
+
+
+-- ============================================================
+-- 1. COLLECTION MANAGEMENT (madeco / delco / skill)
+-- ============================================================
+
+-- Xem danh sách collection hiện có
+skill
+
+-- Xem chi tiết collection employees
+skill employees
+
+-- Tạo collection mới (rỗng)
+madeco temp_collection
+
+-- Xem lại — phải có 2 collections
+skill
+
+-- Xóa collection vừa tạo
+delco temp_collection
+
+-- Confirm xóa xong
+skill
+
+
+-- ============================================================
+-- 2. INSERT (vietinfo) — thêm documents
+-- ============================================================
+
+-- Insert 1 doc đơn giản
+vietinfo employees { name: "Test User 1", age: 99, city: "Test City", department: "QA", salary: 9999, level: "intern", status: "active", score: 100, active: true, years_exp: 0 }
+
+-- Insert doc có nhiều fields
+vietinfo employees { name: "Test User 2", age: 25, city: "HCM", department: "Engineering", salary: 3500, level: "mid", status: "active", score: 88, active: true, years_exp: 3, email: "test2@company.vn", tags: "vip", project: "Hugo DB", bio: "A test user for comprehensive testing" }
+
+-- Insert vào collection chưa tồn tại — tự tạo
+vietinfo new_coll { item: "auto-created collection", value: 42 }
+
+-- Confirm collections
+skill
+
+
+-- ============================================================
+-- 3. BASIC FIND (funden) — truy vấn cơ bản
+-- ============================================================
+
+-- Lấy tất cả (giới hạn mặc định)
+funden employees lime 5
+
+-- Lấy 10 đầu tiên
+funden employees lime 10
+
+-- Lấy 20 docs bắt đầu từ vị trí 100 (pagination)
+funden employees lime 20 skopan 100
+
+-- Lấy từ collection mới tạo
+funden new_coll
+
+
+-- ============================================================
+-- 4. FILTER (haar) — tất cả operators
+-- ============================================================
+
+-- === $bg (bằng / equals) ===
+-- Tìm theo string
+funden employees haar city $bg "HCM" lime 5
+
+-- Tìm theo number
+funden employees haar age $bg 25 lime 5
+
+-- Tìm theo bool
+funden employees haar active $bg true lime 5
+
+-- === $kc (khác / not equals) ===
+funden employees haar status $kc "active" lime 5
+
+-- === $lh (less than / nhỏ hơn) ===
+funden employees haar age $lh 20 lime 5
+
+-- === $bh (greater than / lớn hơn) ===
+funden employees haar salary $bh 10000 lime 10
+
+-- === $lhb (less than or equal / nhỏ hơn bằng) ===
+funden employees haar score $lhb 10 lime 5
+
+-- === $bhb (greater than or equal / lớn hơn bằng) ===
+funden employees haar years_exp $bhb 30 lime 5
+
+-- === $xau (contains substring) ===
+-- Tìm tên chứa "Nguyễn"
+funden employees haar name $xau "Nguyen" lime 5
+
+-- Tìm tên chứa "Alice"
+funden employees haar name $xau "Alice" lime 5
+
+-- Tìm bio chứa keyword
+funden employees haar bio $xau "machine learning" lime 5
+
+-- Tìm bio chứa "Docker"
+funden employees haar bio $xau "Docker" lime 5
+
+-- Tìm email chứa domain
+funden employees haar email $xau "company.vn" lime 5
+
+-- === $tntt (tồn tại / exists) ===
+-- Chỉ docs có field "bio"
+funden employees haar bio $tntt lime 5
+
+-- Chỉ docs có field "rating"
+funden employees haar rating $tntt lime 5
+
+-- Chỉ docs có field "hire_date"
+funden employees haar hire_date $tntt lime 5
+
+-- Chỉ docs có field "tags"
+funden employees haar tags $tntt lime 5
+
+-- Chỉ docs có field "project"
+funden employees haar project $tntt lime 5
+
+
+-- ============================================================
+-- 5. COMPOUND FILTERS ($vand / $vor)
+-- ============================================================
+
+-- AND: tuổi > 30 VÀ salary > 5000
+funden employees haar age $bh 30 $vand salary $bh 5000 lime 10
+
+-- AND: city = "HCM" VÀ department = "Engineering"
+funden employees haar city $bg "HCM" $vand department $bg "Engineering" lime 10
+
+-- AND: active = true VÀ score > 80
+funden employees haar active $bg true $vand score $bh 80 lime 10
+
+-- AND: level = "senior" VÀ status = "active"
+funden employees haar level $bg "senior" $vand status $bg "active" lime 10
+
+-- OR: city = "Tokyo" HOẶC city = "Seoul"
+funden employees haar city $bg "Tokyo" $vor city $bg "Seoul" lime 10
+
+-- OR: department = "Engineering" HOẶC department = "DevOps"
+funden employees haar department $bg "Engineering" $vor department $bg "DevOps" lime 10
+
+-- AND + filter trên field optional: có bio VÀ age > 40
+funden employees haar bio $tntt $vand age $bh 40 lime 5
+
+-- Phức tạp: senior + active + salary cao
+funden employees haar level $bg "senior" $vand status $bg "active" $vand salary $bh 5000 lime 10
+
+
+-- ============================================================
+-- 6. SORT (orange bi) — sắp xếp
+-- ============================================================
+
+-- Sort theo age tăng dần
+funden employees orange bi age asc lime 5
+
+-- Sort theo age giảm dần
+funden employees orange bi age desc lime 5
+
+-- Sort theo salary cao nhất
+funden employees orange bi salary desc lime 10
+
+-- Sort theo score thấp nhất
+funden employees orange bi score asc lime 10
+
+-- Sort theo name A-Z
+funden employees orange bi name asc lime 10
+
+-- Sort theo years_exp giảm dần
+funden employees orange bi years_exp desc lime 10
+
+-- Sort nhiều field: salary desc, age asc
+funden employees orange bi salary desc, age asc lime 10
+
+
+-- ============================================================
+-- 7. COMBINED: FILTER + SORT + LIMIT + SKIP
+-- ============================================================
+
+-- Top 5 lương cao nhất ở HCM
+funden employees haar city $bg "HCM" orange bi salary desc lime 5
+
+-- Top 10 điểm cao nhất, active
+funden employees haar active $bg true orange bi score desc lime 10
+
+-- Senior engineers, sort by salary, skip 5 lấy 10
+funden employees haar level $bg "senior" $vand department $bg "Engineering" orange bi salary desc lime 10 skopan 5
+
+-- Người trẻ nhất ở mỗi thành phố lớn
+funden employees haar city $bg "Ha Noi" orange bi age asc lime 3
+funden employees haar city $bg "HCM" orange bi age asc lime 3
+funden employees haar city $bg "Tokyo" orange bi age asc lime 3
+
+-- Top salaries overall
+funden employees orange bi salary desc lime 5
+
+-- Lowest scores
+funden employees orange bi score asc lime 5
+
+-- Người kinh nghiệm nhiều nhất
+funden employees orange bi years_exp desc lime 5
+
+-- Lấy page 3 (skip 100, lime 50)
+funden employees lime 50 skopan 100
+
+-- Lấy page cuối (skip 4950, lime 50) — gần hết data
+funden employees lime 50 skopan 4950
+
+
+-- ============================================================
+-- 8. UPDATE (cochin) — cập nhật documents
+-- ============================================================
+
+-- Update 1 field: tăng tuổi Test User 1
+cochin employees haar name $bg "Test User 1" $quy age 100
+
+-- Update status thành "on_leave" cho những người score < 10
+cochin employees haar score $lh 10 $quy status "on_leave"
+
+-- Update thêm field mới: đặt "reviewed" = true cho senior
+cochin employees haar level $bg "senior" $quy reviewed "yes"
+
+-- Confirm: tìm lại Test User 1
+funden employees haar name $bg "Test User 1" lime 1
+
+-- Confirm: senior có reviewed
+funden employees haar reviewed $tntt lime 5
+
+
+-- ============================================================
+-- 9. DELETE (demlet) — xóa documents
+-- ============================================================
+
+-- Xem collection mới trước khi xóa
+funden new_coll
+
+-- Xóa docs trong collection phụ
+demlet new_coll haar item $tntt
+
+-- Confirm xóa
+funden new_coll
+
+-- Xóa test users đã insert
+demlet employees haar name $bg "Test User 1"
+demlet employees haar name $bg "Test User 2"
+
+-- Xóa collection phụ
+delco new_coll
+
+-- Confirm
+skill
+
+
+-- ============================================================
+-- 10. EDGE CASES & STRESS
+-- ============================================================
+
+-- Filter không match gì — 0 results
+funden employees haar age $bg 999
+
+-- Filter trên field không tồn tại ở hầu hết docs
+funden employees haar hire_date $tntt lime 200
+
+-- Substring search trên field dài
+funden employees haar bio $xau "automated testing" lime 10
+
+-- Score chính xác bằng 0
+funden employees haar score $bg 0 lime 5
+
+-- Salary range: 1000-2000
+funden employees haar salary $bhb 1000 $vand salary $lhb 2000 lime 10
+
+-- Age range: 18-22 (rất trẻ)
+funden employees haar age $bhb 18 $vand age $lhb 22 lime 10
+
+-- Age range: 60-65 (gần nghỉ hưu)
+funden employees haar age $bhb 60 $vand age $lhb 65 lime 10
+
+-- Multiple filters chặt: chỉ vài kết quả
+funden employees haar city $bg "Tokyo" $vand level $bg "principal" $vand active $bg true lime 5
+
+-- Sort + skip lớn
+funden employees orange bi salary desc lime 10 skopan 4000
+
+-- Lấy hết không limit (cẩn thận — nhiều data)
+funden employees haar department $bg "Legal" lime 500
+
+-- Filter trên tag VIP
+funden employees haar tags $bg "vip" lime 10
+
+-- Filter project = "Hugo DB"
+funden employees haar project $bg "Hugo DB" lime 10
+
+-- Rating > 4.5
+funden employees haar rating $bh 4.5 lime 10
+
+-- Email contains pattern
+funden employees haar email $xau "alice" lime 5
+
+
+-- ============================================================
+-- 11. PERFORMANCE QUERIES (dùng với batch timing)
+-- ============================================================
+
+-- Full scan 5000 docs (no filter)
+funden employees lime 1
+
+-- Count all
+skill employees
+
+-- Filter on indexed-like field (age = exact)
+funden employees haar age $bg 30 lime 1
+
+-- Range scan
+funden employees haar salary $bh 8000 lime 1
+
+-- Substring (expensive)
+funden employees haar name $xau "Tran" lime 1
+
+-- Sort full dataset
+funden employees orange bi salary desc lime 1
+
+-- Complex compound
+funden employees haar age $bh 25 $vand salary $bh 3000 $vand active $bg true lime 1
+
+-- Exists check
+funden employees haar bio $tntt lime 1
+
+
+-- ============================================================
+-- 12. FINAL STATE CHECK
+-- ============================================================
+
+-- Xem trạng thái cuối cùng
+skill
+skill employees
+
+-- Sample cuối: top 3 earners
+funden employees orange bi salary desc lime 3
+
+-- Done!
+-- ============================================================
